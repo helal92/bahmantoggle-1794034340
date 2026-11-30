@@ -435,8 +435,8 @@ function renderProducts(showroom) {
   if (!companies.length) {
     productTabs.innerHTML = "";
     if (sliderInfo) sliderInfo.style.display = "none";
-    if (productsEmpty) productsEmpty.hidden = false;
-    productsSection.hidden = false;
+    if (productsEmpty) productsEmpty.hidden = true;
+    productsSection.hidden = true;
     return;
   }
 
