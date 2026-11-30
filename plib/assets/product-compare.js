@@ -16,7 +16,10 @@
   var matrixEl = document.querySelector("[data-compare-matrix]");
   var peersWrap = document.querySelector("[data-compare-peers]");
   var peersList = document.querySelector("[data-compare-peers-list]");
-  var peerSearch = document.querySelector("[data-compare-peer-search]");
+  var pickModal = null;
+  var pickSearch = null;
+  var pickList = null;
+  var pickCountEl = null;
   var toggles = Array.prototype.slice.call(document.querySelectorAll("[data-compare-toggle]"));
 
   var fileUrl = (root.getAttribute("data-file-url") || "").replace(/\/$/, "");
@@ -395,13 +398,11 @@
         '" aria-label="حذف از مقایسه">×</button>' +
         "</th>";
     });
-  for (var e = 0; e < emptySlots; e++) {
+    for (var e = 0; e < emptySlots; e++) {
       html +=
         '<th class="product-compare-table__add-col">' +
-        '<button type="button" class="product-compare-table__add-slot" data-compare-focus-search>' +
-        '<span class="product-compare-table__add-icon" aria-hidden="true">+</span>' +
-        "<span>افزودن محصول</span>" +
-        "</button></th>";
+        '<button type="button" class="product-compare-table__add-slot" data-compare-open-pick>افزودن محصول</button>' +
+        "</th>";
     }
     html += "</tr></thead><tbody>";
 
@@ -456,89 +457,153 @@
       .toLowerCase();
   }
 
-  function getPeerSearchQuery() {
-    if (!peerSearch) return "";
-    return String(peerSearch.value || "").trim();
+  function getPickSearchQuery() {
+    if (!pickSearch) return "";
+    return String(pickSearch.value || "").trim();
   }
 
-  function peersForState(state) {
+  function peersForState(state, query) {
     var selected = {};
     state.products.forEach(function (p) {
       selected[p.id] = true;
     });
-    var qNorm = normalizeSearch(getPeerSearchQuery());
-    return peers
-      .filter(function (p) {
-        var id = parseInt(p.id, 10);
-        if (!id || selected[id]) return false;
-        var company = normalizeCompany(p.company || "");
-        var category = String(p.product_category || p.category || "").trim();
-        if (category !== state.category) return false;
-        return companyOverlap(company, state.company);
-      })
-      .filter(function (p) {
-        if (!qNorm) return true;
+    var qNorm = normalizeSearch(query != null ? query : getPickSearchQuery());
+    var filtered = peers.filter(function (p) {
+      var id = parseInt(p.id, 10);
+      if (!id || selected[id]) return false;
+      var company = normalizeCompany(p.company || "");
+      var category = String(p.product_category || p.category || "").trim();
+      if (category !== state.category) return false;
+      return companyOverlap(company, state.company);
+    });
+    if (qNorm) {
+      filtered = filtered.filter(function (p) {
         return normalizeSearch(p.title || "").indexOf(qNorm) !== -1;
-      })
-      .slice(0, PEER_LIST_LIMIT);
+      });
+    }
+    return {
+      total: filtered.length,
+      list: filtered.slice(0, PEER_LIST_LIMIT),
+    };
   }
 
-  function renderPeers(state) {
-    if (!peersWrap || !peersList) return;
-    if (!state.products.length || state.products.length >= MAX) {
-      peersWrap.hidden = true;
-      peersList.innerHTML = "";
-      return;
+  function peerButtonHtml(p) {
+    var id = parseInt(p.id, 10);
+    var img = thumb(p.image, 200);
+    return (
+      '<button type="button" class="product-compare-pick-card" data-compare-add-peer="' +
+      id +
+      '" data-title="' +
+      escapeHtml(p.title || "") +
+      '" data-image="' +
+      escapeHtml(p.image || "") +
+      '" data-company="' +
+      escapeHtml(normalizeCompany(p.company || "")) +
+      '" data-category="' +
+      escapeHtml(String(p.product_category || p.category || "").trim()) +
+      '">' +
+      (img
+        ? '<img class="product-compare-pick-card__img" src="' + img + '" alt="" width="120" height="68" loading="lazy">'
+        : '<span class="product-compare-pick-card__ph"></span>') +
+      '<span class="product-compare-pick-card__title">' +
+      escapeHtml(p.title || "") +
+      "</span>" +
+      '<span class="product-compare-pick-card__action">افزودن به مقایسه</span>' +
+      "</button>"
+    );
+  }
+
+  function renderPeers() {
+    if (peersWrap) peersWrap.hidden = true;
+    if (peersList) peersList.innerHTML = "";
+  }
+
+  function ensurePickModal() {
+    if (pickModal) return;
+    if (!drawer) return;
+    var el = document.createElement("div");
+    el.className = "product-compare-pick";
+    el.setAttribute("data-compare-pick", "");
+    el.hidden = true;
+    el.innerHTML =
+      '<div class="product-compare-pick__backdrop" data-compare-pick-close tabindex="-1"></div>' +
+      '<div class="product-compare-pick__dialog" role="dialog" aria-modal="true" aria-labelledby="product-compare-pick-title">' +
+      '<header class="product-compare-pick__head">' +
+      '<h3 id="product-compare-pick-title">انتخاب محصول برای مقایسه</h3>' +
+      '<button type="button" class="product-compare-pick__close" data-compare-pick-close aria-label="بستن">×</button>' +
+      "</header>" +
+      '<div class="product-compare-pick__search-wrap">' +
+      '<label class="product-compare-pick__search-label">' +
+      '<span class="visually-hidden">جستجو</span>' +
+      '<input type="search" class="product-compare-pick__search" data-compare-pick-search placeholder="جستجو در محصولات هم‌دسته…" autocomplete="off" enterkeyhint="search">' +
+      "</label>" +
+      "</div>" +
+      '<div class="product-compare-pick__meta">' +
+      '<span class="product-compare-pick__meta-title">محصولات قابل مقایسه</span>' +
+      '<span class="product-compare-pick__count" data-compare-pick-count></span>' +
+      "</div>" +
+      '<div class="product-compare-pick__grid" data-compare-pick-list></div>' +
+      "</div>";
+    drawer.appendChild(el);
+    pickModal = el;
+    pickSearch = el.querySelector("[data-compare-pick-search]");
+    pickList = el.querySelector("[data-compare-pick-list]");
+    pickCountEl = el.querySelector("[data-compare-pick-count]");
+
+    if (pickSearch) {
+      pickSearch.addEventListener("input", function () {
+        renderPickModal(loadState());
+      });
     }
+    pickModal.addEventListener("click", function (e) {
+      if (e.target.closest("[data-compare-pick-close]")) {
+        closePickModal();
+        return;
+      }
+      var peerBtn = e.target.closest("[data-compare-add-peer]");
+      if (peerBtn) {
+        addPeerFromButton(peerBtn);
+      }
+    });
+  }
 
-    peersWrap.hidden = false;
-    var list = peersForState(state);
-
-    if (!list.length) {
-      peersList.innerHTML =
-        '<p class="product-compare-drawer__peers-empty">' +
-        (getPeerSearchQuery()
-          ? "محصولی با این نام یافت نشد."
-          : "نام محصول را جستجو کنید یا از لیست زیر انتخاب کنید.") +
+  function renderPickModal(state) {
+    ensurePickModal();
+    if (!pickList) return;
+    var result = peersForState(state);
+    if (pickCountEl) {
+      pickCountEl.textContent = toPersianDigits(result.total) + " محصول";
+    }
+    if (!result.list.length) {
+      pickList.innerHTML =
+        '<p class="product-compare-pick__empty">' +
+        (getPickSearchQuery() ? "محصولی با این نام یافت نشد." : "محصول دیگری در این دسته برای مقایسه نیست.") +
         "</p>";
       return;
     }
-
-    peersList.innerHTML = list
-      .map(function (p) {
-        var id = parseInt(p.id, 10);
-        var img = thumb(p.image, 160);
-        return (
-          '<button type="button" class="product-compare-peer" data-compare-add-peer="' +
-          id +
-          '" data-title="' +
-          escapeHtml(p.title || "") +
-          '" data-image="' +
-          escapeHtml(p.image || "") +
-          '" data-company="' +
-          escapeHtml(normalizeCompany(p.company || "")) +
-          '" data-category="' +
-          escapeHtml(String(p.product_category || p.category || "").trim()) +
-          '">' +
-          (img ? '<img src="' + img + '" alt="" width="64" height="36" loading="lazy">' : "") +
-          "<span>" +
-          escapeHtml(p.title || "") +
-          "</span>" +
-          "<em>افزودن</em>" +
-          "</button>"
-        );
-      })
-      .join("");
+    pickList.innerHTML = result.list.map(peerButtonHtml).join("");
   }
 
-  function focusPeerSearch() {
-    if (!peerSearch) return;
-    peerSearch.focus();
-    try {
-      peerSearch.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    } catch (e) {
-      peerSearch.scrollIntoView();
+  function openPickModal() {
+    var state = loadState();
+    if (state.products.length >= MAX) return;
+    ensurePickModal();
+    if (!pickModal) return;
+    pickModal.hidden = false;
+    document.body.classList.add("product-compare-pick-open");
+    if (pickSearch) {
+      pickSearch.value = "";
     }
+    renderPickModal(state);
+    window.setTimeout(function () {
+      if (pickSearch) pickSearch.focus();
+    }, 0);
+  }
+
+  function closePickModal() {
+    if (!pickModal) return;
+    pickModal.hidden = true;
+    document.body.classList.remove("product-compare-pick-open");
   }
 
   function compareEndpoints(ids) {
@@ -585,7 +650,8 @@
     drawer.hidden = false;
     document.body.classList.add("product-compare-open");
     matrixEl.innerHTML = '<p class="product-compare-drawer__loading">در حال بارگذاری…</p>';
-    renderPeers(state);
+    renderPeers();
+    closePickModal();
 
     var ids = state.products
       .map(function (p) {
@@ -615,18 +681,19 @@
           return;
         }
         matrixEl.innerHTML = buildMatrix(ordered);
-        renderPeers(loadState());
+        renderPeers();
       })
       .catch(function () {
         var fallback = state.products.map(function (p) {
           return { id: p.id, title: p.title, image: p.image, details: [] };
         });
         matrixEl.innerHTML = buildMatrix(fallback);
-        renderPeers(loadState());
+        renderPeers();
       });
   }
 
   function closeDrawer() {
+    closePickModal();
     if (!drawer) return;
     drawer.hidden = true;
     document.body.classList.remove("product-compare-open");
@@ -651,6 +718,7 @@
     setHint("");
     renderBar(state);
     syncToggle(state);
+    closePickModal();
     openDrawer();
   }
 
@@ -678,19 +746,14 @@
       removeId(parseInt(t.getAttribute("data-compare-remove"), 10));
     });
   }
-  if (peerSearch) {
-    peerSearch.addEventListener("input", function () {
-      if (drawer && !drawer.hidden) renderPeers(loadState());
-    });
-  }
   if (drawer) {
     drawer.addEventListener("click", function (e) {
       if (e.target.closest("[data-compare-close]")) {
         closeDrawer();
         return;
       }
-      if (e.target.closest("[data-compare-focus-search]")) {
-        focusPeerSearch();
+      if (e.target.closest("[data-compare-open-pick]")) {
+        openPickModal();
         return;
       }
       var removeBtn = e.target.closest("[data-compare-remove]");
@@ -698,14 +761,15 @@
         removeId(parseInt(removeBtn.getAttribute("data-compare-remove"), 10));
         return;
       }
-      var peerBtn = e.target.closest("[data-compare-add-peer]");
-      if (peerBtn) {
-        addPeerFromButton(peerBtn);
-      }
     });
   }
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeDrawer();
+    if (e.key !== "Escape") return;
+    if (pickModal && !pickModal.hidden) {
+      closePickModal();
+      return;
+    }
+    if (drawer && !drawer.hidden) closeDrawer();
   });
 
   var initial = loadState();
