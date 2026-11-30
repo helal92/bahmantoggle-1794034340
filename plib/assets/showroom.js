@@ -124,6 +124,35 @@ function hideGallerySection() {
   gallerySection.hidden = true;
 }
 
+function syncGallery360Tab(link360) {
+  if (!galleryTabs) return;
+  const url = String(link360 || "").trim();
+  let link = galleryTabs.querySelector("[data-showroom-360-link]");
+  if (!url) {
+    if (link) link.remove();
+    return;
+  }
+  if (!link) {
+    link = document.createElement("a");
+    link.className = "pgallery__tab pgallery__tab--link";
+    link.setAttribute("data-showroom-360-link", "1");
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "نمای ۳۶۰";
+    const tabImages = galleryTabs.querySelector('[data-pgallery-tab="images"]');
+    if (tabImages?.parentElement === galleryTabs) {
+      if (tabImages.nextElementSibling) {
+        galleryTabs.insertBefore(link, tabImages.nextElementSibling);
+      } else {
+        galleryTabs.appendChild(link);
+      }
+    } else {
+      galleryTabs.appendChild(link);
+    }
+  }
+  link.href = url;
+}
+
 function initGalleryUi() {
   if (!galleryRoot || typeof window.initBahmanPGallery !== "function") return;
   window.initBahmanPGallery(galleryRoot);
@@ -147,6 +176,7 @@ function renderGallerySection(showroom) {
   const tabVideos = galleryTabs.querySelector('[data-pgallery-tab="videos"]');
   if (tabImages) tabImages.hidden = images.length === 0;
   if (tabVideos) tabVideos.hidden = videos.length === 0;
+  syncGallery360Tab(showroom.link360 || "");
 
   const imageThumbs = images
     .map((uuid, index) => {
