@@ -178,11 +178,11 @@
       .replace(/"/g, "&quot;");
   }
 
-  function syncSpecsLinkLabel(btn, inList) {
+  function syncSpecsLinkLabel(btn) {
     if (!btn.classList.contains("product-compare-specs-link")) {
       return;
     }
-    btn.textContent = inList ? "حذف از مقایسه" : "مقایسه";
+    btn.textContent = "مقایسه";
   }
 
   function syncToggle(state) {
@@ -190,16 +190,38 @@
     var inList = idx !== -1;
     var check = canAdd(state, current);
     toggles.forEach(function (btn) {
+      var isSpecs = btn.classList.contains("product-compare-specs-link");
+      if (isSpecs) {
+        syncSpecsLinkLabel(btn);
+        btn.classList.toggle("is-active", inList);
+        if (inList) {
+          btn.disabled = false;
+          btn.setAttribute("aria-label", "مشاهده مقایسه");
+          btn.title = "مشاهده مقایسه";
+          return;
+        }
+        btn.setAttribute("aria-label", "افزودن به مقایسه");
+        btn.classList.remove("is-active");
+        if (!check.ok && state.products.length) {
+          btn.disabled = true;
+          btn.title = check.reason || "";
+        } else if (!check.ok && !state.products.length) {
+          btn.disabled = !current.category || !current.company;
+          btn.title = btn.disabled ? "اطلاعات شرکت/دسته این محصول ناقص است." : "افزودن به مقایسه";
+        } else {
+          btn.disabled = false;
+          btn.title = "افزودن به مقایسه";
+        }
+        return;
+      }
       if (inList) {
         btn.setAttribute("aria-label", "حذف از مقایسه");
         btn.setAttribute("title", "حذف از مقایسه");
         btn.disabled = false;
         btn.classList.add("is-active");
-        syncSpecsLinkLabel(btn, true);
         return;
       }
       btn.setAttribute("aria-label", "افزودن به مقایسه");
-      syncSpecsLinkLabel(btn, false);
       btn.classList.remove("is-active");
       if (!check.ok && state.products.length) {
         btn.disabled = true;
@@ -219,10 +241,16 @@
     }
   }
 
-  function addCurrent() {
+  function addCurrent(fromBtn) {
     var state = loadState();
     var check = canAdd(state, current);
+    var isSpecs =
+      fromBtn && fromBtn.classList && fromBtn.classList.contains("product-compare-specs-link");
     if (check.exists) {
+      if (isSpecs) {
+        openDrawer();
+        return;
+      }
       state.products.splice(findIndex(state, current.id), 1);
       if (!state.products.length) {
         state.company = "";
@@ -725,7 +753,7 @@
   toggles.forEach(function (btn) {
     btn.addEventListener("click", function (e) {
       e.preventDefault();
-      addCurrent();
+      addCurrent(btn);
     });
   });
 
