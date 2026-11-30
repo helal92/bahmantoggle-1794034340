@@ -2,18 +2,25 @@
 declare(strict_types=1);
 
 $root = '/var/www/vhosts/bahman.ir/httpdocs/templates/bahman';
-$user = 'bahman.ir_9xs1x00080';
-$fm = '/usr/sbin/filemng';
+$user = 'bmcars.bahman.ir_vzb4o368qoo';
+$fm = '/opt/psa/admin/bin/filemng';
 
 function sh(string $cmd): string
 {
     return trim((string) shell_exec($cmd . ' 2>&1'));
 }
 
-$extDir = dirname(__DIR__);
-$jsSrc = $extDir . '/assets/product-compare.js';
+$jsSrc = dirname(__DIR__) . '/assets/product-compare.js';
 if (!is_readable($jsSrc)) {
-    echo json_encode(['ok' => false, 'error' => 'missing plib/assets/product-compare.js'], JSON_UNESCAPED_UNICODE);
+    foreach (glob('/usr/local/psa/var/modules/*/plib/assets/product-compare.js') ?: [] as $candidate) {
+        if (is_readable($candidate)) {
+            $jsSrc = $candidate;
+            break;
+        }
+    }
+}
+if (!is_readable($jsSrc)) {
+    echo json_encode(['ok' => false, 'error' => 'missing plib/assets/product-compare.js', 'tried' => $jsSrc], JSON_UNESCAPED_UNICODE);
     exit(1);
 }
 
@@ -178,13 +185,10 @@ if (strpos($cfg, 'bahman_cms_product_compare_peers(int $productId, string $categ
     );
     $cfgChanged = true;
 }
-if (preg_match('/bahman_cms_product_compare_peers\(\s*\n\s*\(int\) \(\$show_product\[0\]\[\'id\'\].*?\n\s*6\s*\n\s*\)/s', $cfg)) {
-    $cfg = preg_replace(
-        '/(bahman_cms_product_compare_peers\(\s*\n\s*\(int\) \(\$show_product\[0\]\[\'id\'\] \?\? 0\),\s*\n\s*\$compareCategory,\s*\n\s*\$compareCompanyIds,\s*\n\s*)6(\s*\n\s*\))/s',
-        '${1}80${2}',
-        $cfg,
-        1
-    );
+$peerCallNeedle = "\$compareCompanyIds,\n                    6\n                );";
+$peerCallNew = "\$compareCompanyIds,\n                    80\n                );";
+if (strpos($cfg, $peerCallNeedle) !== false) {
+    $cfg = str_replace($peerCallNeedle, $peerCallNew, $cfg);
     $cfgChanged = true;
 }
 if ($cfgChanged) {
