@@ -13,7 +13,7 @@ function sh(string $cmd): string
 $cfgPath = $root . '/config.php';
 $cfg = file_get_contents($cfgPath);
 $needle = "                    'gallery' => \$hasGallery ? \$galleryPayload : null,\n                ];";
-$replacement = "                    'gallery' => \$hasGallery ? \$galleryPayload : null,\n                    'link360' => (($t = trim((string) (\$values['360_link'] ?? ''))) !== '') ? \$t : null,\n                ];";
+$replacement = "                    'gallery' => \$hasGallery ? \$galleryPayload : null,\n                    'link360' => (trim((string) (\$values['360_link'] ?? '')) !== '') ? trim((string) (\$values['360_link'] ?? '')) : null,\n                ];";
 if (strpos($cfg, "'link360'") === false && strpos($cfg, $needle) !== false) {
     $cfg = str_replace($needle, $replacement, $cfg);
     $tmp = '/tmp/config.php.showroom-360';
