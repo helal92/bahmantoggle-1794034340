@@ -1,11 +1,11 @@
 <?php
 $css = file_get_contents('/var/www/vhosts/bahman.ir/httpdocs/templates/bahman/assets/index.css');
-$pos = strpos($css, '.feature_highlights');
-echo "pos=$pos len=" . strlen($css) . "\n";
-if ($pos !== false) {
-    echo substr($css, $pos, 4500);
-}
-echo "\n---MEDIA---\n";
-if (preg_match_all('/@media[^{]+\{[^{}]*feature_highlights[\s\S]{0,800}/', $css, $m)) {
-    echo implode("\n====\n", $m[0]);
+foreach (['--feature-cols', 'feature_wrapper', 'grid-template-columns'] as $k) {
+    echo "=== $k ===\n";
+    $pos = 0; $n = 0;
+    while (($p = strpos($css, $k, $pos)) !== false && $n < 8) {
+        echo substr($css, max(0, $p - 80), 220) . "\n---\n";
+        $pos = $p + strlen($k);
+        $n++;
+    }
 }
