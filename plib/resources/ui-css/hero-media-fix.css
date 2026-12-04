@@ -1,0 +1,287 @@
+/**
+ * Hero media layout — fill the slide. No proxy / no viewport-based source swaps.
+ */
+
+.hero > .heroSwiper,
+.hero > .heroSwiper .swiper-wrapper,
+.hero > .heroSwiper .swiper-slide.item_slider {
+  height: 100%;
+}
+
+.hero > .heroSwiper .item_slider {
+  position: relative;
+  display: block;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+.hero > .heroSwiper .item_slider .hero-media,
+.hero > .heroSwiper .item_slider .hero-media-fallback {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  left: 0 !important;
+  width: 100% !important;
+  height: calc(100% - 86px) !important;
+  max-height: none !important;
+  margin: 0 !important;
+  object-fit: cover !important;
+  object-position: center center;
+  display: block !important;
+  background: #000;
+  border: 0;
+  z-index: 1;
+}
+
+.hero > .heroSwiper .item_slider video.hero-media {
+  z-index: 2;
+}
+
+.hero > .heroSwiper .item_slider .hero-media-fallback {
+  z-index: 1;
+}
+
+.hero > .heroSwiper .item_slider:has(.hero-media-fallback) video.hero-media.has-fallback:not(.is-ready) {
+  opacity: 0;
+}
+
+.hero > .heroSwiper .item_slider:has(.hero-media-fallback) video.hero-media.has-fallback.is-ready {
+  opacity: 1;
+}
+
+.hero > .heroSwiper .item_slider.is-video-failed .hero-media-fallback {
+  z-index: 3;
+}
+
+.hero > .heroSwiper .item_slider .box {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  width: 100%;
+  height: 86px;
+  margin: 0;
+}
+
+.hero_product .card .hero-video,
+.hero_product .card .hero-video .swiper,
+.hero_product .card .hero-video .swiper-wrapper,
+.hero_product .card .hero-video .swiper-slide {
+  height: 100%;
+}
+
+.hero_product .card .hero-video .swiper-slide {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+
+.hero_product .card .hero-video .swiper-slide .hero-media,
+.hero_product .card .hero-video .swiper-slide .hero-media-fallback {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  display: block !important;
+  background: #000;
+  border: 0;
+}
+
+.hero_product .card .hero-video .swiper-slide video.hero-media {
+  z-index: 2;
+}
+
+.hero_product .card .hero-video .swiper-slide .hero-media-fallback {
+  z-index: 1;
+}
+
+.hero_product .card .hero-video .swiper-slide:has(.hero-media-fallback) video.hero-media.has-fallback:not(.is-ready) {
+  opacity: 0;
+}
+
+.hero_product .card .hero-video .swiper-slide:has(.hero-media-fallback) video.hero-media.has-fallback.is-ready {
+  opacity: 1;
+}
+
+.hero_product .card .hero-video .swiper-slide.is-video-failed .hero-media-fallback {
+  z-index: 3;
+}
+
+@media screen and (max-width: 768px) {
+  .hero > .heroSwiper .item_slider .hero-media,
+  .hero > .heroSwiper .item_slider .hero-media-fallback {
+    height: calc(100% - 72px) !important;
+  }
+
+  .hero > .heroSwiper .item_slider .box {
+    height: auto;
+    min-height: 72px;
+  }
+}
+
+/* product hero: video at its own height, caption over the film */
+@media screen and (max-width: 1200px) {
+  .hero_product {
+    height: auto !important;
+    min-height: 0 !important;
+    background: transparent !important;
+  }
+
+  .hero_product .card {
+    position: relative;
+    height: auto !important;
+    min-height: 0 !important;
+    display: block;
+  }
+
+  .hero_product .card .hero-video {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    flex: 0 0 auto;
+    object-fit: unset;
+  }
+
+  .hero_product .card .hero-video .swiper,
+  .hero_product .card .hero-video .swiper-wrapper,
+  .hero_product .card .hero-video .swiper-slide {
+    height: auto !important;
+  }
+
+  .hero_product .card .hero-video .swiper-slide .hero-media,
+  .hero_product .card .hero-video .swiper-slide .hero-media-fallback {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: 1920 / 850;
+    object-fit: contain !important;
+    object-position: center center !important;
+  }
+
+  .hero_product .card .box {
+    position: absolute !important;
+    inset: auto 0 0 0 !important;
+    top: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    background: transparent !important;
+    z-index: 2;
+  }
+
+  .hero_product .card .box .container {
+    padding-inline: 20px !important;
+    max-width: 100%;
+  }
+
+  .hero_product .card .box .box-inner {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    width: 100% !important;
+    gap: 14px !important;
+    padding: 18px 0 12px !important;
+  }
+
+  .hero_product .card .box .hero-caption {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100%;
+    align-items: flex-end !important;
+    text-align: left !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    box-sizing: border-box;
+  }
+
+  .hero_product .card .box .hero-caption p {
+    margin: 0 !important;
+    font-size: 11px !important;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    line-height: 1.4;
+    opacity: 0.78;
+  }
+
+  .hero_product .card .box .hero-caption h2.mb-3 {
+    margin: 0 !important;
+    max-width: 100%;
+    font-size: 22px !important;
+    font-weight: 600;
+    line-height: 1.3 !important;
+  }
+
+  .hero_product .card .box .hero-caption .box_link {
+    width: auto;
+    max-width: 100%;
+    margin-top: 6px;
+  }
+
+  .hero_product .card .box .hero-caption .btn {
+    font-size: 12px !important;
+    line-height: 1.4;
+    padding: 7px 18px !important;
+  }
+
+  .hero_product .card .box .custom-tabs {
+    flex: none !important;
+    width: 100% !important;
+    max-width: 100%;
+    margin: 0;
+    padding: 12px 0 0 !important;
+    border-bottom: 0 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
+    overflow: visible !important;
+    box-sizing: border-box;
+  }
+
+  .hero_product .card .box .custom-tabs ul {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center;
+    gap: 10px !important;
+    width: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .hero_product .card .box .custom-tabs ul a.nav-link {
+    flex: 0 1 auto;
+    padding: 0 !important;
+    font-size: 13px !important;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+  }
+}
+
+@media screen and (max-width: 380px) {
+  .hero_product .card .box .hero-caption h2.mb-3 {
+    font-size: 20px !important;
+  }
+
+  .hero_product .card .box .custom-tabs ul {
+    gap: 6px !important;
+  }
+
+  .hero_product .card .box .custom-tabs ul a.nav-link {
+    font-size: 12px !important;
+  }
+}
