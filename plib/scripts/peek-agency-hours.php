@@ -1,9 +1,28 @@
 <?php
 declare(strict_types=1);
 
+$RELATIVE_PATH = '/var/www/vhosts/bahman.ir/httpdocs/';
 require '/var/www/vhosts/bahman.ir/httpdocs/ewcfg.php';
 
-$mysqli = @new mysqli(EW_CONN_HOST, EW_CONN_USER, EW_CONN_PASS, EW_CONN_DB);
+$host = 'localhost';
+$user = '';
+$pass = '';
+$db = '';
+if (isset($CONNECTIONS) && is_array($CONNECTIONS)) {
+    $first = reset($CONNECTIONS);
+    if (is_array($first) && isset($first['DB']) && is_array($first['DB'])) {
+        $host = (string) ($first['DB']['host'] ?? 'localhost');
+        $user = (string) ($first['DB']['user'] ?? '');
+        $pass = (string) ($first['DB']['pass'] ?? '');
+        $db = (string) ($first['DB']['db'] ?? '');
+    }
+}
+if ($user === '' || $db === '') {
+    echo "DB_CONF_MISS\n";
+    exit(1);
+}
+
+$mysqli = @new mysqli($host, $user, $pass, $db);
 if ($mysqli->connect_errno) {
     echo "DB_FAIL\n";
     exit(1);
@@ -71,6 +90,9 @@ $withHours = 0;
 $maps = 0;
 $items = 0;
 $missingStatus = 0;
+$missingField = q($mysqli, "SELECT COUNT(*) AS n FROM cms_contents c WHERE c.content_type_id={$agencyType} AND NOT EXISTS (SELECT 1 FROM cms_content_field_values v WHERE v.content_id=c.id AND v.content_type_field_id={$detailsField})");
+echo 'agencies_without_details_field=' . ($missingField[0]['n'] ?? '?') . "\n";
+
 foreach ($rows as $row) {
     $decoded = json_decode((string) $row['value'], true);
     if (!is_array($decoded)) {
