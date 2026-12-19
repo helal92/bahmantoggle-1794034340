@@ -46,7 +46,7 @@ if (count($rows) !== 229) {
 }
 
 $stamp = date('Ymd-His');
-$backupDir = '/root/bahman-agency-hours-backup-' . $stamp;
+$backupDir = '/tmp/bahman-agency-hours-backup-' . $stamp;
 if (!mkdir($backupDir, 0700) && !is_dir($backupDir)) {
     fail('BACKUP_DIR_FAIL');
 }
